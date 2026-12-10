@@ -1,7 +1,8 @@
 """Gera os testbenches Verilog da rota Yosys (substitui o gomplate do writeup).
 
   cobertura  top.v   : N cópias de `add` com (a, b) aleatórios e uma senha
-                       livre compartilhada. O `cover` exige c == a + b em todas.
+                       livre compartilhada. O `cover` exige c == a + b em todas
+                       e senha diferente das já encontradas (argumentos extras).
   prova      prova.v : `add` com a senha fixa e (a, b) livres. O `assert`
                        c == a + b vale para toda entrada se o solver disser PASSED.
 """
@@ -12,7 +13,7 @@ COPIAS = 16
 SEMENTE = 2025  # fixa, para a execução ser reproduzível
 
 
-def cobertura():
+def cobertura(excluidas=()):
     rng = random.Random(SEMENTE)
     linhas = ["module top();", "    (* anyconst *) wire [47:0] password;"]
     condicoes = []
@@ -23,9 +24,9 @@ def cobertura():
             f"    add dut{i}(.a(32'h{a:08x}), .b(32'h{b:08x}), .password(password), .c(c{i}));",
         ]
         condicoes.append(f"(c{i} == 32'h{a:08x} + 32'h{b:08x})")
-    # Há duas senhas válidas (bits 23 e 32 invertidos juntos); só uma é ASCII imprimível.
-    condicoes += [f"(password[{8*k+7}:{8*k}] >= 8'h20 && password[{8*k+7}:{8*k}] <= 8'h7e)"
-                  for k in range(6)]
+    # Sem filtro de ASCII: o solver pode devolver qualquer senha consistente com as
+    # amostras. Cada senha já achada é excluída, para o executar.sh enumerar todas.
+    condicoes += [f"(password != 48'h{e:012x})" for e in excluidas]
     linhas += ["    always @* cover (" + " && ".join(condicoes) + ");", "endmodule", ""]
     return "\n".join(linhas)
 
@@ -41,6 +42,6 @@ endmodule
 
 if __name__ == "__main__":
     if sys.argv[1] == "cobertura":
-        sys.stdout.write(cobertura())
+        sys.stdout.write(cobertura([int(e, 16) for e in sys.argv[2:]]))
     else:
         sys.stdout.write(prova(int(sys.argv[2], 16)))

@@ -91,13 +91,17 @@ O script monta o repositório somente leitura no contêiner, sem rede, e roda `e
 
 O writeup do CloudLabs confere 16 pares `(a, b)` aleatórios, o que é uma amostra. Aqui a quantificação é universal.
 
+**Sobre o nome da rota.** O HAL é usado só para importar a netlist e extrair as portas, os pinos e as redes. A tradução para Z3 é código próprio (`netlist_z3.py`): a rota não usa o plugin `z3_utils` do HAL, e por isso "via HAL" quer dizer "a netlist vem do HAL". O ganho está na formulação (`ForAll` sobre todas as entradas e enumeração de todas as senhas), não em uma API SMT do HAL.
+
+**Versão do Yosys.** O `synth.v` foi gerado pelo Yosys 0.50, e o ambiente usa o 0.23. Isso não afeta a leitura da netlist (o HAL e o Yosys 0.23 a leem sem erro, e as 213 portas conferem).
+
 ### Rota Yosys (apoio à Frente 5)
 
 Esta rota não faz parte da Frente 4. Ela confirma o resultado da rota HAL + Z3 por um caminho independente. A comparação de tempo e de esforço de modelagem entre as duas rotas ainda não foi feita.
 
-1. **Cobertura.** O Yosys gera o modelo SMT-LIB de um testbench com 16 pares `(a, b)` aleatórios (semente fixa) e uma senha livre. O `yosys-smtbmc` pede ao Z3 uma senha que alcance o `cover`, e a saída é lida do VCD.
-2. **Prova.** Com essa senha fixa e `a`, `b` livres, o `assert c == a + b` retorna `Status: PASSED`. Vale para todas as entradas.
-3. **Controle negativo.** Com o bit 0 da senha invertido, o mesmo `assert` retorna `Status: FAILED`.
+1. **Cobertura.** O Yosys gera o modelo SMT-LIB de um testbench com 16 pares `(a, b)` aleatórios (semente fixa) e uma senha livre, sem filtro de ASCII. O `yosys-smtbmc` pede ao Z3 uma senha que alcance o `cover`, e a saída é lida do VCD. A cada senha achada, ela é excluída e o `cover` é repetido, até ele ficar inalcançável.
+2. **Prova.** Para cada senha achada, com `a` e `b` livres, o `assert c == a + b` retorna `Status: PASSED` se ela vale para todas as entradas. As duas senhas foram provadas.
+3. **Controle negativo.** Com o bit 0 da senha imprimível invertido, o mesmo `assert` retorna `Status: FAILED`.
 
 ### Resultado
 
@@ -108,7 +112,7 @@ Existem exatamente duas senhas válidas, que diferem nos bits 23 e 32 ao mesmo t
 | `0x756e4c30634b` | `unL0cK` | sim |
 | `0x756f4cb0634b` | `uoL\xb0cK` | não |
 
-A flag é `wctf{unL0cK}`, com `password[47]` como bit mais significativo. O writeup do CloudLabs não menciona a segunda senha. A rota Yosys escolhe a imprimível exigindo bytes entre `0x20` e `0x7e` na cobertura.
+A flag é `wctf{unL0cK}`, com `password[47]` como bit mais significativo. O writeup do CloudLabs não menciona a segunda senha. A rota Yosys também encontra as duas, e só depois separa a imprimível (bytes entre `0x20` e `0x7e`).
 
 ### Evidências e limites
 

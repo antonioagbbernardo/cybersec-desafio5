@@ -21,6 +21,9 @@ Conferências adicionais (script avulso, rodado no mesmo contêiner)
   - O HAL reporta 325 redes, 112 entradas globais (a: 32, b: 32, password: 48)
     e 32 saídas globais (c). Cada bit de a e b alimenta de 1 a 3 portas.
   - Duas execuções seguidas de executar.sh deram o mesmo resultado.
+  - A cobertura da rota Yosys não filtra ASCII: ela enumera as senhas consistentes com
+    as 16 amostras (excluindo as já achadas) e prova cada uma. Achou as duas senhas
+    válidas, e as duas foram PROVADAS; só uma é ASCII imprimível.
 
 Execução de rota-hal-smt/executar.sh · código de saída 0
 
@@ -98,23 +101,42 @@ flag = wctf{unL0cK}
 
 ===== Rota Yosys / yosys-smtbmc / Z3 =====
 
-== 1. Cobertura: senha livre, 16 amostras de (a, b) ==
+== 1. Cobertura: senha livre, 16 amostras de (a, b); repete excluindo as já achadas ==
 ##   0:00:00  Solver: z3
 ##   0:00:00  Checking cover reachability in step 0..
-##   0:00:00  Reached cover statement at /tmp/tmp.ZQLD97xSj5/top.v:35.14-35.991 ($cover$/tmp/tmp.ZQLD97xSj5/top.v:35$70) in step 0.
-##   0:00:00  Writing trace to VCD file: /tmp/tmp.ZQLD97xSj5/cobertura.vcd
+##   0:00:00  Reached cover statement at /tmp/tmp.LjkCrMgvYu/top.v:35.14-35.649 ($cover$/tmp/tmp.LjkCrMgvYu/top.v:35$46) in step 0.
+##   0:00:00  Writing trace to VCD file: /tmp/tmp.LjkCrMgvYu/cobertura.vcd
 ##   0:00:00  Status: PASSED
-senha encontrada: 0x756e4c30634b (unL0cK)
+senha candidata: 0x756e4c30634b
+##   0:00:00  Solver: z3
+##   0:00:00  Checking cover reachability in step 0..
+##   0:00:00  Reached cover statement at /tmp/tmp.LjkCrMgvYu/top.v:35.14-35.683 ($cover$/tmp/tmp.LjkCrMgvYu/top.v:35$48) in step 0.
+##   0:00:00  Writing trace to VCD file: /tmp/tmp.LjkCrMgvYu/cobertura.vcd
+##   0:00:00  Status: PASSED
+senha candidata: 0x756f4cb0634b
+##   0:00:00  Solver: z3
+##   0:00:00  Checking cover reachability in step 0..
+##   0:00:00  Unreached cover statement at /tmp/tmp.LjkCrMgvYu/top.v:35.14-35.717 ($cover$/tmp/tmp.LjkCrMgvYu/top.v:35$50).
+##   0:00:00  Status: FAILED
+nenhuma senha nova alcança o cover: enumeração completa
 
-== 2. Prova: com essa senha, c == a + b para TODO (a, b) ==
+== 2. Prova: para cada candidata, c == a + b para TODO (a, b)? ==
 ##   0:00:00  Solver: z3
 ##   0:00:00  Checking assertions in step 0..
 ##   0:00:00  Status: PASSED
+0x756e4c30634b: PROVADA
+##   0:00:00  Solver: z3
+##   0:00:00  Checking assertions in step 0..
+##   0:00:00  Status: PASSED
+0x756f4cb0634b: PROVADA
+2 senha(s) válida(s) para toda entrada:
+  0x756e4c30634b  unL0cK  <- ASCII imprimível
+  0x756f4cb0634b  b'uoL\xb0cK'
 
-== 3. Controle: bit 0 da senha invertido deve FALHAR ==
+== 3. Controle: bit 0 da senha imprimível invertido deve FALHAR ==
 ##   0:00:00  Solver: z3
 ##   0:00:00  Checking assertions in step 0..
 ##   0:00:00  BMC failed!
-##   0:00:00  Assert failed in prova: /tmp/tmp.ZQLD97xSj5/errada.v:4.14-4.34 ($assert$/tmp/tmp.ZQLD97xSj5/errada.v:4$16)
+##   0:00:00  Assert failed in prova: /tmp/tmp.LjkCrMgvYu/errada.v:4.14-4.34 ($assert$/tmp/tmp.LjkCrMgvYu/errada.v:4$16)
 ##   0:00:00  Status: FAILED
 flag: wctf{unL0cK}

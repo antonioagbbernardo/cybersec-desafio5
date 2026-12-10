@@ -20,12 +20,14 @@ O script monta o repositório somente leitura na imagem `lockdown-frente1:local`
 | --- | --- |
 | `rota_hal.py` | Importa `synth.v` no HAL com `../frente2/lockdown.hgl` (a `example_library.hgl` não define `NAND`), confirma que cada bit da senha alimenta uma XOR e entrega as portas ao núcleo SMT. |
 | `netlist_z3.py` | Converte as portas em fórmulas Z3 e resolve `ForAll(a, b): circuito == a + b`, enumerando todas as senhas válidas. |
-| `yosys/` | `yosys-smtbmc` com Z3. Cobertura com 16 amostras de (a, b) acha a senha, e uma prova com (a, b) livres confirma que ela vale para toda entrada. Um controle com um bit da senha invertido deve falhar. |
+| `yosys/` | `yosys-smtbmc` com Z3. A cobertura com 16 amostras de (a, b) enumera as senhas candidatas (excluindo as já achadas), e uma prova com (a, b) livres confirma cada uma para toda entrada. Um controle com um bit da senha invertido deve falhar. |
 
 ## Resultado
 
 - Há **duas** senhas válidas, que diferem nos bits 23 e 32 ao mesmo tempo: `0x756e4c30634b` (`unL0cK`) e `0x756f4cb0634b` (`uoL\xb0cK`). Só a primeira é ASCII imprimível.
 - Flag: `wctf{unL0cK}`.
+- O HAL só importa a netlist; a tradução para Z3 é código próprio (`netlist_z3.py`), sem o plugin `z3_utils` do HAL.
+- O `synth.v` foi gerado pelo Yosys 0.50, e o ambiente usa o 0.23. Para a leitura da netlist não faz diferença.
 - A diferença para o writeup é que ele amostra 16 pares aleatórios de (a, b). Aqui a quantificação sobre todas as entradas é feita pelo solver, e a prova é um `assert` do `yosys-smtbmc`.
 
 O registro da execução está em [evidencias/rota-hal-smt.txt](../evidencias/rota-hal-smt.txt).

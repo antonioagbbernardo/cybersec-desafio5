@@ -9,7 +9,7 @@ da senha é conferida em seguida.
 
 A netlist chega por duas portas de entrada que produzem a mesma estrutura:
   - ler_verilog()  : lê synth.v direto, sem HAL (usado nos testes locais);
-  - hal_frontend.py: extrai a mesma estrutura da netlist importada no HAL.
+  - rota_hal.py    : extrai a mesma estrutura da netlist importada no HAL.
 
 Estrutura de uma netlist: lista de (tipo, nome, {pino: sinal}) em que o sinal
 de saída é o pino "Y" e os demais pinos são entradas.
